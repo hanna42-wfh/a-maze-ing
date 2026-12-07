@@ -91,6 +91,66 @@ class MazeGenerator:
         #  The function also needs to verify
         #  whether the coordinates are inside the maze!
 
+    def generate(self):
+        entry_x, entry_y = self.entry
+        current_cell: Cell = self.maze[entry_y][entry_x]
+
+        visited_cells: set[Cell] = {current_cell}
+        neighbors: list[Cell] = self.get_neighbors(current_cell)
+
+    def get_neighbors(self, current_cell: Cell) -> list[Cell]:
+        neighbors: list[Cell] = []
+
+        north_cell: Cell | None = self.check_north_direction(current_cell)
+        if (north_cell is not None):
+            neighbors.append(north_cell)
+
+        south_cell: Cell | None = self.check_south_direction(current_cell)
+        if (south_cell is not None):
+            neighbors.append(south_cell)
+
+        east_cell: Cell | None = self.check_east_direction(current_cell)
+        if (east_cell is not None):
+            neighbors.append(east_cell)
+
+        west_cell: Cell | None = self.check_west_direction(current_cell)
+        if (west_cell is not None):
+            neighbors.append(west_cell)
+
+        return neighbors
+
+    def check_north_direction(self, current_cell: Cell) -> Cell | None:
+        if (current_cell.row - 1 >= 0):
+            neighbor: Cell = self.maze[current_cell.row - 1][current_cell.col]
+
+            if not neighbor.is_blocked:
+                return neighbor
+        return None
+
+    def check_south_direction(self, current_cell: Cell) -> Cell | None:
+        if (current_cell.row + 1 < self.height):
+            neighbor: Cell = self.maze[current_cell.row + 1][current_cell.col]
+
+            if not neighbor.is_blocked:
+                return neighbor
+        return None
+
+    def check_east_direction(self, current_cell: Cell) -> Cell | None:
+        if (current_cell.col + 1 < self.width):
+            neighbor: Cell = self.maze[current_cell.row][current_cell.col + 1]
+
+            if not neighbor.is_blocked:
+                return neighbor
+        return None
+
+    def check_west_direction(self, current_cell: Cell) -> Cell | None:
+        if (current_cell.col - 1 >= 0):
+            neighbor: Cell = self.maze[current_cell.row][current_cell.col - 1]
+
+            if not neighbor.is_blocked:
+                return neighbor
+        return None
+
     def print_maze_debug(self):
         """prints the maze, just for verification"""
         for row in self.maze:
@@ -105,5 +165,5 @@ class MazeGenerator:
 
 
 if __name__ == "__main__":
-    generator = MazeGenerator(9, 7, 42, True, (0, 0), (9, 7))
+    generator = MazeGenerator(20, 25, 42, True, (0, 0), (7, 6))
     generator.print_maze_debug()
