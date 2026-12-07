@@ -32,7 +32,7 @@ class MazeGenerator:
         self.perfect = perfect
         self.entry = entry
         self.exit_position = exit_position
-        
+
         self.maze: list[list[Cell]] = self.initialize_maze()
         self.mark_corners()
         self.mark_42()
@@ -150,7 +150,7 @@ class MazeGenerator:
             if not neighbor.is_blocked:
                 return neighbor
         return None
-        
+
     def print_maze_debug(self):
         """prints the maze, just for verification"""
         for row in self.maze:
