@@ -1,4 +1,5 @@
 from enum import Enum
+import random
 
 
 class Wall(Enum):
@@ -32,7 +33,7 @@ class MazeGenerator:
         self.perfect = perfect
         self.entry = entry
         self.exit_position = exit_position
-
+        
         self.maze: list[list[Cell]] = self.initialize_maze()
         self.mark_corners()
         self.mark_42()
@@ -92,11 +93,85 @@ class MazeGenerator:
         #  whether the coordinates are inside the maze!
 
     def generate(self):
+        """
+        1. Find neighboring cells.
+        2. Exclude those that have already been visited.
+        3. If any remain, randomly select one and move to it.
+        4. If none remain, backtrack.
+        """
         entry_x, entry_y = self.entry
         current_cell: Cell = self.maze[entry_y][entry_x]
 
+        # preserves the path by which we arrived here
+        stack: list[Cell] = [current_cell]
+
+        # It keeps track of all the cells we have already visited.
         visited_cells: set[Cell] = {current_cell}
-        neighbors: list[Cell] = self.get_neighbors(current_cell)
+        blocked_cells = self.count_blocked_cells()
+        total_cells = self.width * self.height - blocked_cells
+
+        while len(stack) > 0:
+            # random selection of an adjacent cell
+            neighbors: list[Cell] = self.get_neighbors(current_cell)
+
+            unvisited_neighbors = [unvisited for unvisited in neighbors
+                                   if unvisited not in visited_cells]
+
+            #  When the list is empty, no random selection
+            if unvisited_neighbors:
+                neighbor = self.choose_random_neighbor(unvisited_neighbors)
+                # randomly select a neighbor
+                # open the wall
+                # update the stack and visited_cells
+                # change the current_cell
+                stack.append(neighbor)
+                visited_cells.add(neighbor)
+                self.open_walls(current_cell, neighbor)
+                current_cell = neighbor
+            else:
+                #  This occurs when a cell has no further unvisited neighbors.
+                #  Remove the current cell from the stack,
+                #  as there is nowhere left to go from it.
+                #  If the stack is not empty, return to the last remaining cell
+                stack.pop()  # remove last
+                if stack:  # not empty
+                    current_cell = stack[-1]  # we will go back using a stack
+
+        if (len(visited_cells) != total_cells):
+            raise RuntimeError("Not all accesible cells were visited.")
+
+        # DEBUG
+        print(f"ALL cells: {self.height * self.width}")
+        print(f"Blocked cells: {blocked_cells}")
+        print(f"Visited cells: {len(visited_cells)}")
+        print(f"Expected cells: {total_cells}")
+
+    def count_blocked_cells(self) -> int:
+        blocked_cells = 0
+
+        for row in range(self.height):
+            for col in range(self.width):
+                if self.maze[row][col].is_blocked:
+                    blocked_cells += 1
+        return blocked_cells
+
+    def open_walls(self, current_cell: Cell, neighbor: Cell):
+        if neighbor.row == current_cell.row - 1:
+            current_cell.north = Wall.OPEN
+            neighbor.south = Wall.OPEN
+        elif neighbor.row == current_cell.row + 1:
+            current_cell.south = Wall.OPEN
+            neighbor.north = Wall.OPEN
+        elif neighbor.col == current_cell.col - 1:
+            current_cell.west = Wall.OPEN
+            neighbor.east = Wall.OPEN
+        elif neighbor.col == current_cell.col + 1:
+            current_cell.east = Wall.OPEN
+            neighbor.west = Wall.OPEN
+
+    def choose_random_neighbor(self, neighbors: list[Cell]) -> Cell:
+        neighbor = random.choice(neighbors)
+        return neighbor
 
     def get_neighbors(self, current_cell: Cell) -> list[Cell]:
         neighbors: list[Cell] = []
@@ -165,5 +240,6 @@ class MazeGenerator:
 
 
 if __name__ == "__main__":
-    generator = MazeGenerator(20, 25, 42, True, (0, 0), (7, 6))
+    generator = MazeGenerator(20, 18, 81, True, (0, 0), (7, 6))
     generator.print_maze_debug()
+    generator.generate()
