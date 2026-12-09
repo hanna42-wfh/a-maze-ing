@@ -1,4 +1,4 @@
-.PHONY: install run debug clean lint lint-strict
+.PHONY: install run debug clean lint lint-strict test
 
 install:
 	python3 -m venv .venv
@@ -19,3 +19,6 @@ lint:
 
 lint-strict:
 	.venv/bin/flake8 . && .venv/bin/mypy . --strict
+
+test:
+	.venv/bin/python -m pytest -q
