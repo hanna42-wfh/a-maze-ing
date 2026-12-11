@@ -1,0 +1,8 @@
+# Default maze configuration
+WIDTH=20
+HEIGHT=25
+ENTRY=0,0
+EXIT=19,24
+OUTPUT_FILE=maze.txt
+PERFECT=False
+SEED=42
