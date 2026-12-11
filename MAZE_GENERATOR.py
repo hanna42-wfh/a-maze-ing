@@ -22,8 +22,8 @@ class Cell:
 
 
 class MazeGenerator:
-    def __init__(self, width: int, height: int, seed: int, perfect: bool,
-                 entry: tuple[int, int], exit_position: tuple[int, int]):
+    def __init__(self, width: int, height: int, entry: tuple[int, int],
+                 exit_: tuple[int, int], perfect: bool, seed: int):
         if width <= 0 or height <= 0:
             raise ValueError("Maze dimensions must be greater than zero.")
 
@@ -32,8 +32,8 @@ class MazeGenerator:
         self.seed = seed
         self.perfect = perfect
         self.entry = entry
-        self.exit_position = exit_position
-        
+        self.exit_position = exit_
+
         self.maze: list[list[Cell]] = self.initialize_maze()
         self.mark_corners()
         self.mark_42()
@@ -91,6 +91,34 @@ class MazeGenerator:
 
         #  The function also needs to verify
         #  whether the coordinates are inside the maze!
+
+    def get_grid(self) -> list[list[int]]:
+        maze_grid: list[list[int]] = []
+        for row in self.maze:
+            row_values: list[int] = []
+
+            for cell in row:
+                value = 0
+                if cell.north == Wall.CLOSED:
+                    value += 1
+                if cell.east == Wall.CLOSED:
+                    value += 2
+                if cell.south == Wall.CLOSED:
+                    value += 4
+                if cell.west == Wall.CLOSED:
+                    value += 8
+                row_values.append(value)
+            maze_grid.append(row_values)
+        return maze_grid
+
+    def get_42_cells(self) -> list[tuple[int, int]]:
+        cells_42: list[tuple[int, int]] = []
+
+        for row in self.maze:
+            for cell in row:
+                if cell.is_blocked:
+                    cells_42.append((cell.row, cell.col))
+        return cells_42
 
     def generate(self):
         """
