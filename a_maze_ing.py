@@ -1,6 +1,7 @@
 """Command-line app for generating and displaying a maze."""
 
 import sys
+from MAZE_GENERATOR import MazeGenerator
 
 
 def read_config(path: str) -> dict[str, str]:
@@ -90,7 +91,33 @@ def main() -> int:
                   file=sys.stderr)
             return 1
 
-    print(config)
+    if entry == exit_:
+        print("Error: ENTRY and EXIT must be different.", file=sys.stderr)
+        return 1
+
+    if config["PERFECT"].lower() not in ("true", "false"):
+        print("Error: PERFECT must be True or False.", file=sys.stderr)
+        return 1
+
+    perfect = config["PERFECT"].lower() == "true"
+
+    seed = None
+    if "SEED" in config:
+        try:
+            seed = int(config["SEED"])
+        except ValueError:
+            print("Error: SEED must be an integer.", file=sys.stderr)
+            return 1
+
+    generator = MazeGenerator(
+        width=width,
+        height=height,
+        seed=seed,
+        perfect=perfect,
+        entry=entry,
+        exit_=exit_,
+    )
+    generator.generate()
     return 0
 
 
