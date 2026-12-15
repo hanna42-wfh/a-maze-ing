@@ -1,4 +1,5 @@
 from enum import Enum
+from collections import deque
 import random
 
 
@@ -23,7 +24,8 @@ class Cell:
 
 class MazeGenerator:
     def __init__(self, width: int, height: int, entry: tuple[int, int],
-                 exit_: tuple[int, int], perfect: bool, seed: int | None = None):
+                 exit_: tuple[int, int], perfect: bool, seed: int | None = None
+                 ):
 
         self.width = width
         self.height = height
@@ -32,7 +34,7 @@ class MazeGenerator:
         self.entry = entry
         self.exit_position = exit_
         self.has_42 = False
-        
+
         if self.seed is not None:
             random.seed(self.seed)
 
@@ -41,8 +43,14 @@ class MazeGenerator:
         self.mark_42()
         self.validate_entry_exit()
 
+#  ==================================================================================================================
+#  1. INITIALIZATION AND PREPARATION OF THE MAZE
+#  ==================================================================================================================
+
     def initialize_maze(self) -> list[list[Cell]]:
-        """Create a two-dimensional grid of cells."""
+        """
+        Create a two-dimensional grid of cells.
+        """
         maze = []
         for row in range(self.height):
             maze_row = []
@@ -53,12 +61,19 @@ class MazeGenerator:
         return maze
 
     def mark_corners(self):
+        """
+        Mark the four corner cells of the maze.
+        """
         self.maze[0][0].is_corner = True
         self.maze[0][self.width - 1].is_corner = True
         self.maze[self.height - 1][0].is_corner = True
         self.maze[self.height - 1][self.width - 1].is_corner = True
 
     def mark_42(self):
+        """
+        Place the 42 pattern in the center of the maze
+        and mark its cells as blocked.
+        """
         pattern = [
             "#...###",
             "#.....#",
@@ -73,7 +88,7 @@ class MazeGenerator:
         if (self.width < pattern_width + 2 or self.height < pattern_height + 2):
             self.has_42 = False
             return
-        
+
         start_row = (self.height - pattern_height) // 2
         start_col = (self.width - pattern_width) // 2
         for row in range(pattern_height):
@@ -85,6 +100,9 @@ class MazeGenerator:
         self.has_42 = True
 
     def validate_entry_exit(self):
+        """
+        Check whether the entry and exit positions are valid and accessible.
+        """
         entry_x, entry_y = self.entry
         exit_x, exit_y = self.exit_position
 
@@ -99,34 +117,15 @@ class MazeGenerator:
         if self.maze[exit_y][exit_x].is_blocked:
             raise ValueError("Exit cannot be inside the 42 pattern.")
 
-    def get_grid(self) -> list[list[int]]:
-        maze_grid: list[list[int]] = []
-        for row in self.maze:
-            row_values: list[int] = []
-            for cell in row:
-                value = 0
-                if cell.north == Wall.CLOSED:
-                    value += 1
-                if cell.east == Wall.CLOSED:
-                    value += 2
-                if cell.south == Wall.CLOSED:
-                    value += 4
-                if cell.west == Wall.CLOSED:
-                    value += 8
-                row_values.append(value)
-            maze_grid.append(row_values)
-        return maze_grid
-
-    def get_42_cells(self) -> set[tuple[int, int]]:
-        cells_42: set[tuple[int, int]] = set()
-        for row in self.maze:
-            for cell in row:
-                if cell.is_blocked:
-                    cells_42.add((cell.row, cell.col))
-        return cells_42
+#  ==================================================================================================================
+#  2. MAZE GENERATION - DFS alg.
+#  ==================================================================================================================
 
     def generate(self):
         """
+        MAIN GENERATION ALGORITHM:
+        Generate the maze using the depth-first search algorithm. Optionally add loops.
+        
         1. Find neighboring cells.
         2. Exclude those that have already been visited.
         3. If any remain, randomly select one and move to it.
@@ -178,12 +177,104 @@ class MazeGenerator:
         print(f"Blocked cells: {blocked_cells}")
         print(f"Visited cells: {len(visited_cells)}")
         print(f"Expected cells: {total_cells}")
-        
+
         if not self.perfect:
             self.add_loops()
 
+    def count_blocked_cells(self) -> int:
+        """
+        Count the cells that are blocked by the 42 pattern.
+        """
+        return sum(
+            1
+            for row in range(self.height)
+            for col in range(self.width)
+            if self.maze[row][col].is_blocked
+        )
+
+    def get_neighbors(self, current_cell: Cell) -> list[Cell]:
+        """
+        Find all accessible neighboring cells that are not blocked.
+        """
+        neighbors: list[Cell] = []
+        for check in (
+            self.check_north_direction,
+            self.check_south_direction,
+            self.check_east_direction,
+            self.check_west_direction,
+        ):
+            neighbor = check(current_cell)
+            if neighbor is not None:
+                neighbors.append(neighbor)
+        return neighbors
+
+    def check_north_direction(self, current_cell: Cell) -> Cell | None:
+        """
+        Return the neighboring cell to the north if it exists and is not blocked.
+        """
+        if current_cell.row - 1 >= 0:
+            neighbor = self.maze[current_cell.row - 1][current_cell.col]
+            if not neighbor.is_blocked:
+                return neighbor
+        return None
+
+    def check_south_direction(self, current_cell: Cell) -> Cell | None:
+        """
+        Return the neighboring cell to the south if it exists and is not blocked.
+        """
+        if current_cell.row + 1 < self.height:
+            neighbor = self.maze[current_cell.row + 1][current_cell.col]
+            if not neighbor.is_blocked:
+                return neighbor
+        return None
+
+    def check_east_direction(self, current_cell: Cell) -> Cell | None:
+        """
+        Return the neighboring cell to the east if it exists and is not blocked.
+        """
+        if current_cell.col + 1 < self.width:
+            neighbor = self.maze[current_cell.row][current_cell.col + 1]
+            if not neighbor.is_blocked:
+                return neighbor
+        return None
+
+    def check_west_direction(self, current_cell: Cell) -> Cell | None:
+        """
+        Return the neighboring cell to the west if it exists and is not blocked.
+        """
+        if current_cell.col - 1 >= 0:
+            neighbor = self.maze[current_cell.row][current_cell.col - 1]
+            if not neighbor.is_blocked:
+                return neighbor
+        return None
+
+    def choose_random_neighbor(self, neighbors: list[Cell]) -> Cell:
+        """
+        Randomly select one neighboring cell from the given list.
+        """
+        return random.choice(neighbors)
+
+    def open_walls(self, current_cell: Cell, neighbor: Cell):
+        """
+        Open the shared wall between two adjacent cells.
+        """
+        if neighbor.row == current_cell.row - 1:
+            current_cell.north = Wall.OPEN
+            neighbor.south = Wall.OPEN
+        elif neighbor.row == current_cell.row + 1:
+            current_cell.south = Wall.OPEN
+            neighbor.north = Wall.OPEN
+        elif neighbor.col == current_cell.col - 1:
+            current_cell.west = Wall.OPEN
+            neighbor.east = Wall.OPEN
+        elif neighbor.col == current_cell.col + 1:
+            current_cell.east = Wall.OPEN
+            neighbor.west = Wall.OPEN
+
     def add_loops(self):
-        """Open ~10% of remaining inner walls when perfect=False."""
+        """
+        Open a selection of remaining inner walls to create additional paths.
+        """
         candidates: list[tuple[Cell, Cell]] = []
         for row in range(self.height):
             for col in range(self.width):
@@ -200,76 +291,117 @@ class MazeGenerator:
                         candidates.append((cell, south))
 
         if candidates:
-            to_open = max(1, len(candidates) // 10)
+            to_open = max(1, len(candidates) // 10) #  10 %
             for cell, neighbor in random.sample(candidates, to_open):
                 self.open_walls(cell, neighbor)
 
-    def count_blocked_cells(self) -> int:
-        return sum(
-            1
-            for row in range(self.height)
-            for col in range(self.width)
-            if self.maze[row][col].is_blocked
-        )
+#  ==================================================================================================================
+#  3. FINDING A PATH - BFS alg.
+#  ==================================================================================================================
 
-    def open_walls(self, current_cell: Cell, neighbor: Cell):
-        if neighbor.row == current_cell.row - 1:
-            current_cell.north = Wall.OPEN
-            neighbor.south = Wall.OPEN
-        elif neighbor.row == current_cell.row + 1:
-            current_cell.south = Wall.OPEN
-            neighbor.north = Wall.OPEN
-        elif neighbor.col == current_cell.col - 1:
-            current_cell.west = Wall.OPEN
-            neighbor.east = Wall.OPEN
-        elif neighbor.col == current_cell.col + 1:
-            current_cell.east = Wall.OPEN
-            neighbor.west = Wall.OPEN
+    def get_solution(self) -> str:
+        """
+        Find the shortest path from the entry to the exit using breadth-first search.
+        """
+        entry_x, entry_y = self.entry
+        current_cell = self.maze[entry_y][entry_x]
+        entry_cell = current_cell
+        queue = deque()
 
-    def choose_random_neighbor(self, neighbors: list[Cell]) -> Cell:
-        return random.choice(neighbors)
+        queue.append(current_cell)
+        visited = {current_cell}
+        previous_cell = {}
+        
+        while queue:
+            current_cell = queue.popleft()
+            if (current_cell.col, current_cell.row) == self.exit_position:
+                break
+            possible_neighbors = self.get_possible_neighbors(current_cell)
+            unvisited_neighbors = [neighbor for neighbor in possible_neighbors
+                                   if neighbor not in visited]
 
-    def get_neighbors(self, current_cell: Cell) -> list[Cell]:
-        neighbors: list[Cell] = []
-        for check in (
-            self.check_north_direction,
-            self.check_south_direction,
-            self.check_east_direction,
-            self.check_west_direction,
-        ):
-            neighbor = check(current_cell)
-            if neighbor is not None:
-                neighbors.append(neighbor)
-        return neighbors
+            for neighbor in unvisited_neighbors:
+                queue.append(neighbor)
+                visited.add(neighbor)
+                previous_cell[neighbor] = current_cell
 
-    def check_north_direction(self, current_cell: Cell) -> Cell | None:
-        if current_cell.row - 1 >= 0:
-            neighbor = self.maze[current_cell.row - 1][current_cell.col]
-            if not neighbor.is_blocked:
-                return neighbor
-        return None
+        backtrack_cell = current_cell  # EXIT possition
+        reverse_path = []
 
-    def check_south_direction(self, current_cell: Cell) -> Cell | None:
-        if current_cell.row + 1 < self.height:
-            neighbor = self.maze[current_cell.row + 1][current_cell.col]
-            if not neighbor.is_blocked:
-                return neighbor
-        return None
+        while backtrack_cell != entry_cell:
+            parent_cell = previous_cell[backtrack_cell]
 
-    def check_east_direction(self, current_cell: Cell) -> Cell | None:
-        if current_cell.col + 1 < self.width:
-            neighbor = self.maze[current_cell.row][current_cell.col + 1]
-            if not neighbor.is_blocked:
-                return neighbor
-        return None
+            if parent_cell.row == backtrack_cell.row - 1:
+                reverse_path.append("S")
+            if parent_cell.row == backtrack_cell.row + 1:
+                reverse_path.append("N")
+            if parent_cell.col == backtrack_cell.col - 1:
+                reverse_path.append("E")
+            if parent_cell.col == backtrack_cell.col + 1:
+                reverse_path.append("W")
 
-    def check_west_direction(self, current_cell: Cell) -> Cell | None:
-        if current_cell.col - 1 >= 0:
-            neighbor = self.maze[current_cell.row][current_cell.col - 1]
-            if not neighbor.is_blocked:
-                return neighbor
-        return None
+            backtrack_cell = parent_cell
 
+        reverse_path.reverse()
+        return "".join(reverse_path)
+        
+    def get_possible_neighbors(self, curr_cell: Cell) -> list[Cell]:
+        """
+        Find neighboring cells that can be reached through open walls.
+        """
+        possible_neighbors: list[Cell] = []
+
+        if curr_cell.row > 0 and curr_cell.north == Wall.OPEN:
+            possible_neighbors.append(
+                self.maze[curr_cell.row - 1][curr_cell.col])
+        if curr_cell.row < self.height - 1 and curr_cell.south == Wall.OPEN:
+            possible_neighbors.append(
+                self.maze[curr_cell.row + 1][curr_cell.col])
+        if curr_cell.col > 0 and curr_cell.west == Wall.OPEN:
+            possible_neighbors.append(
+                self.maze[curr_cell.row][curr_cell.col - 1])
+        if curr_cell.col < self.width - 1 and curr_cell.east == Wall.OPEN:
+            possible_neighbors.append(
+                self.maze[curr_cell.row][curr_cell.col + 1])
+        return possible_neighbors
+
+#  ==================================================================================================================
+#  3. INFORMATIONS + OUTPUT, DEBUGING
+#  ==================================================================================================================
+
+    def get_grid(self) -> list[list[int]]:
+            """
+            Convert the maze walls into a two-dimensional grid of integer values.
+            """
+        maze_grid: list[list[int]] = []
+        for row in self.maze:
+            row_values: list[int] = []
+            for cell in row:
+                value = 0
+                if cell.north == Wall.CLOSED:
+                    value += 1
+                if cell.east == Wall.CLOSED:
+                    value += 2
+                if cell.south == Wall.CLOSED:
+                    value += 4
+                if cell.west == Wall.CLOSED:
+                    value += 8
+                row_values.append(value)
+            maze_grid.append(row_values)
+        return maze_grid
+
+    def get_42_cells(self) -> set[tuple[int, int]]:
+            """
+            Return the coordinates of all cells belonging to the 42 pattern.
+            """
+        cells_42: set[tuple[int, int]] = set()
+        for row in self.maze:
+            for cell in row:
+                if cell.is_blocked:
+                    cells_42.add((cell.row, cell.col))
+        return cells_42
+
+    # AI DEBUG function
     def print_maze_ascii(self):
         """Render the maze in terminal as ASCII squares with open/closed walls."""
         entry_x, entry_y = self.entry
@@ -309,12 +441,12 @@ class MazeGenerator:
 
 if __name__ == "__main__":
     generator = MazeGenerator(
-        width=15,
-        height=15,
+        width=25,
+        height=25,
         entry=(0, 0),
-        exit_=(10, 10),
-        perfect=True,
-        seed=420
+        exit_=(24, 24),
+        perfect=False,
+        seed=7
     )
     generator.generate()
     generator.print_maze_ascii()
