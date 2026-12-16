@@ -398,7 +398,7 @@ class MazeGenerator:
         for row in self.maze:
             for cell in row:
                 if cell.is_blocked:
-                    cells_42.add((cell.row, cell.col))
+                    cells_42.add((cell.col, cell.row))
         return cells_42
 
     # AI DEBUG function
