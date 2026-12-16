@@ -60,7 +60,7 @@ class MazeGenerator:
             maze.append(maze_row)
         return maze
 
-    def mark_corners(self):
+    def mark_corners(self) -> None:
         """
         Mark the four corner cells of the maze.
         """
@@ -69,7 +69,7 @@ class MazeGenerator:
         self.maze[self.height - 1][0].is_corner = True
         self.maze[self.height - 1][self.width - 1].is_corner = True
 
-    def mark_42(self):
+    def mark_42(self) -> None:
         """
         Place the 42 pattern in the center of the maze
         and mark its cells as blocked.
@@ -101,7 +101,7 @@ class MazeGenerator:
                     self.maze[maze_row][maze_col].is_blocked = True
         self.has_42 = True
 
-    def validate_entry_exit(self):
+    def validate_entry_exit(self) -> None:
         """
         Check whether the entry and exit positions are valid and accessible.
         """
@@ -125,7 +125,7 @@ class MazeGenerator:
 #  2. MAZE GENERATION - DFS alg.
 #  ==================================================================================================================
 
-    def generate(self):
+    def generate(self) -> None:
         """
         MAIN GENERATION ALGORITHM:
         Generate the maze using the depth-first search algorithm.
@@ -263,7 +263,7 @@ class MazeGenerator:
         """
         return random.choice(neighbors)
 
-    def open_walls(self, current_cell: Cell, neighbor: Cell):
+    def open_walls(self, current_cell: Cell, neighbor: Cell) -> None:
         """
         Open the shared wall between two adjacent cells.
         """
@@ -280,7 +280,7 @@ class MazeGenerator:
             current_cell.east = Wall.OPEN
             neighbor.west = Wall.OPEN
 
-    def add_loops(self):
+    def add_loops(self) -> None:
         """
         Open a selection of remaining inner walls to create additional paths.
         """
@@ -316,7 +316,7 @@ class MazeGenerator:
         entry_x, entry_y = self.entry
         current_cell = self.maze[entry_y][entry_x]
         entry_cell = current_cell
-        queue = deque()
+        queue: deque[Cell] = deque()
 
         queue.append(current_cell)
         visited = {current_cell}
@@ -412,7 +412,7 @@ class MazeGenerator:
         return cells_42
 
     # AI DEBUG function
-    def print_maze_ascii(self):
+    def print_maze_ascii(self) -> None:
         """Render the maze in terminal as ASCII squares with open/closed
         walls."""
         entry_x, entry_y = self.entry
