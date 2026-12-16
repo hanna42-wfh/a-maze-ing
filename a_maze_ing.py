@@ -35,6 +35,90 @@ def parse_coordinates(value: str) -> tuple[int, int]:
     return x, y
 
 
+def write_maze(
+    path: str,
+    grid: list[list[int]],
+    entry: tuple[int, int],
+    exit_: tuple[int, int],
+    solution: str,
+) -> None:
+    """Write the maze grid, coordinates, and solution path."""
+    with open(path, "w", encoding="utf-8", newline="\n") as output:
+        for row in grid:
+            output.write("".join(format(walls, "X") for walls in row) + "\n")
+
+        output.write("\n")
+        output.write(f"{entry[0]},{entry[1]}\n")
+        output.write(f"{exit_[0]},{exit_[1]}\n")
+        output.write(solution + "\n")
+
+
+def print_ascii_maze(
+    grid: list[list[int]],
+    entry: tuple[int, int],
+    exit_: tuple[int, int],
+    blocked: set[tuple[int, int]],
+    solution: str,
+    show_path: bool = True,
+) -> None:
+    """Display walls and highlight the shortest path with '*'."""
+    height = len(grid)
+    width = len(grid[0])
+    path = solution_cells(entry, solution) if show_path else set()
+
+    for y in range(height):
+        top = "+"
+        for x in range(width):
+            top += "---+" if grid[y][x] & 1 else "   +"
+        print(top)
+
+        middle = "|" if grid[y][0] & 8 else " "
+        for x in range(width):
+            if (x, y) == entry:
+                marker = "S"
+            elif (x, y) == exit_:
+                marker = "E"
+            elif (x, y) in blocked:
+                marker = "#"
+            elif (x, y) in path:
+                marker = "*"
+            else:
+                marker = " "
+            middle += f" {marker} "
+            middle += "|" if grid[y][x] & 2 else " "
+        print(middle)
+
+    bottom = "+"
+    for x in range(width):
+        bottom += "---+" if grid[height - 1][x] & 4 else "   +"
+    print(bottom)
+
+
+def solution_cells(
+    entry: tuple[int, int],
+    solution: str,
+) -> set[tuple[int, int]]:
+    """Convert a direction string into its (x, y) positions."""
+    x, y = entry
+    cells = {(x, y)}
+
+    for direction in solution:
+        if direction == "N":
+            y -= 1
+        elif direction == "E":
+            x += 1
+        elif direction == "S":
+            y += 1
+        elif direction == "W":
+            x -= 1
+        else:
+            raise ValueError(f"Invalid solution direction: {direction}")
+
+        cells.add((x, y))
+
+    return cells
+
+
 def main() -> int:
     """Run the app and return an exit status."""
     if len(sys.argv) != 2:
@@ -118,6 +202,32 @@ def main() -> int:
         exit_=exit_,
     )
     generator.generate()
+
+    grid = generator.get_grid()
+    solution = generator.get_solution()
+    blocked = generator.get_42_cells()
+
+    write_maze(config["OUTPUT_FILE"], grid, entry, exit_, solution)
+
+    show_path = True
+
+    while True:
+        print_ascii_maze(
+            grid,
+            entry,
+            exit_,
+            blocked,
+            solution,
+            show_path,
+        )
+
+        command = input("Press p to toggle path, q to quit: ").strip().lower()
+
+        if command == "p":
+            show_path = not show_path
+        elif command == "q":
+            break
+
     return 0
 
 
