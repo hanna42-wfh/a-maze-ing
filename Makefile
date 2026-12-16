@@ -15,10 +15,10 @@ clean:
 	rm -rf __pycache__ .mypy_cache
 
 lint:
-	.venv/bin/flake8 . && .venv/bin/mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
+	.venv/bin/python -m flake8 . && .venv/bin/python -m mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 
 lint-strict:
-	.venv/bin/flake8 . && .venv/bin/mypy . --strict
+	.venv/bin/python -m flake8 . && .venv/bin/python -m mypy . --strict
 
 test:
 	.venv/bin/python -m pytest -q
