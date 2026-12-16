@@ -60,6 +60,7 @@ def print_ascii_maze(
     blocked: set[tuple[int, int]],
     solution: str,
     show_path: bool = True,
+    wall_colour: str = "",
 ) -> None:
     """Display walls and highlight the shortest path with '*'."""
     height = len(grid)
@@ -70,7 +71,7 @@ def print_ascii_maze(
         top = "+"
         for x in range(width):
             top += "---+" if grid[y][x] & 1 else "   +"
-        print(top)
+        print(f"{wall_colour}{top}\033[0m")
 
         middle = "|" if grid[y][0] & 8 else " "
         for x in range(width):
@@ -86,12 +87,12 @@ def print_ascii_maze(
                 marker = " "
             middle += f" {marker} "
             middle += "|" if grid[y][x] & 2 else " "
-        print(middle)
+        print(f"{wall_colour}{middle}\033[0m")
 
     bottom = "+"
     for x in range(width):
         bottom += "---+" if grid[height - 1][x] & 4 else "   +"
-    print(bottom)
+    print(f"{wall_colour}{bottom}\033[0m")
 
 
 def solution_cells(
@@ -148,6 +149,10 @@ def main() -> int:
               file=sys.stderr)
         return 1
 
+    if not config["OUTPUT_FILE"].strip():
+        print("Error: OUTPUT_FILE cannot be empty.", file=sys.stderr)
+        return 1
+
     try:
         width = int(config["WIDTH"])
         height = int(config["HEIGHT"])
@@ -193,23 +198,52 @@ def main() -> int:
             print("Error: SEED must be an integer.", file=sys.stderr)
             return 1
 
-    generator = MazeGenerator(
-        width=width,
-        height=height,
-        seed=seed,
-        perfect=perfect,
-        entry=entry,
-        exit_=exit_,
-    )
-    generator.generate()
+    try:
+        generator = MazeGenerator(
+            width=width,
+            height=height,
+            seed=seed,
+            perfect=perfect,
+            entry=entry,
+            exit_=exit_,
+        )
+        generator.generate()
+    except (ValueError, RuntimeError) as error:
+        print(f"Error generating maze: {error}", file=sys.stderr)
+        return 1
 
-    grid = generator.get_grid()
-    solution = generator.get_solution()
-    blocked = generator.get_42_cells()
+    try:
+        grid = generator.get_grid()
+        if len(grid) != height or any(len(row) != width for row in grid):
+            print(
+                "Error: generator returned a grid with the wrong dimensions.",
+                file=sys.stderr,
+            )
+            return 1
+        if any(
+            not isinstance(walls, int) or not 0 <= walls <= 15
+            for row in grid
+            for walls in row
+             ):
+            print(
+                "Error: generator returned an invalid wall value.",
+                file=sys.stderr,
+                )
+            return 1
+        solution = generator.get_solution()
+        blocked = generator.get_42_cells()
+    except (ValueError, RuntimeError) as error:
+        print(f"Error reading generated maze: {error}", file=sys.stderr)
+        return 1
 
-    write_maze(config["OUTPUT_FILE"], grid, entry, exit_, solution)
+    try:
+        write_maze(config["OUTPUT_FILE"], grid, entry, exit_, solution)
+    except OSError as error:
+        print(f"Error writing maze file: {error}", file=sys.stderr)
+        return 1
 
     show_path = True
+    wall_colour = ""
 
     while True:
         print_ascii_maze(
@@ -219,14 +253,84 @@ def main() -> int:
             blocked,
             solution,
             show_path,
+            wall_colour,
         )
 
-        command = input("Press p to toggle path, q to quit: ").strip().lower()
+        try:
+            command = input(
+                "Press p to toggle path, r to regenerate, c to change "
+                "colour, q to quit: "
+            ).strip().lower()
+        except EOFError:
+            break
 
         if command == "p":
             show_path = not show_path
+        elif command == "r":
+            if seed is not None:
+                seed += 1
+            try:
+                generator = MazeGenerator(
+                    width=width,
+                    height=height,
+                    seed=seed,
+                    perfect=perfect,
+                    entry=entry,
+                    exit_=exit_,
+                )
+                generator.generate()
+            except (ValueError, RuntimeError) as error:
+                print(f"Error regenerating maze: {error}", file=sys.stderr)
+                return 1
+            try:
+                grid = generator.get_grid()
+                if len(grid) != height or any(len(row) != width for row
+                                              in grid):
+                    print(
+                        "Error: generator returned a grid with the wrong "
+                        "dimensions.",
+                        file=sys.stderr,
+                        )
+                    return 1
+                if any(
+                    not isinstance(walls, int) or not 0 <= walls <= 15
+                    for row in grid
+                    for walls in row
+                ):
+                    print(
+                        "Error: generator returned an invalid wall value.",
+                        file=sys.stderr,
+                        )
+                    return 1
+                solution = generator.get_solution()
+                blocked = generator.get_42_cells()
+            except (ValueError, RuntimeError) as error:
+                print(
+                    f"Error reading regenerated maze: {error}",
+                    file=sys.stderr,
+                )
+                return 1
+            try:
+                write_maze(config["OUTPUT_FILE"], grid, entry, exit_, solution)
+            except OSError as error:
+                print(f"Error writing maze file: {error}", file=sys.stderr)
+                return 1
+        elif command == "c":
+            print("1 red, 2 blue, 3 green, 4 cyan, 5 default")
+            try:
+                colour = input("Choose colour: ").strip()
+            except EOFError:
+                break
+            wall_colour = {
+                "1": "\033[31m",
+                "2": "\033[34m",
+                "3": "\033[32m",
+                "4": "\033[36m",
+            }.get(colour, "")
         elif command == "q":
             break
+        else:
+            print("Unknown command. Use p, r, c, or q.")
 
     return 0
 
