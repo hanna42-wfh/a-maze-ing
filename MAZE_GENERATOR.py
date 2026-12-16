@@ -92,7 +92,7 @@ class MazeGenerator:
             return
 
         start_row = (self.height - pattern_height) // 2
-        start_col = (self.width - pattern_width) // 2
+        start_col = self.width // 2 - pattern_width // 2
         for row in range(pattern_height):
             for col in range(pattern_width):
                 if pattern[row][col] == "#":
