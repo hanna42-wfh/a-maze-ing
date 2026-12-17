@@ -1,6 +1,9 @@
 """Command-line app for generating and displaying a maze."""
 
+import os
 import sys
+import time
+
 from MAZE_GENERATOR import MazeGenerator
 
 
@@ -53,48 +56,6 @@ def write_maze(
         output.write(solution + "\n")
 
 
-def print_ascii_maze(
-    grid: list[list[int]],
-    entry: tuple[int, int],
-    exit_: tuple[int, int],
-    blocked: set[tuple[int, int]],
-    solution: str,
-    show_path: bool = True,
-    wall_colour: str = "",
-) -> None:
-    """Display walls and highlight the shortest path with '*'."""
-    height = len(grid)
-    width = len(grid[0])
-    path = solution_cells(entry, solution) if show_path else set()
-
-    for y in range(height):
-        top = "+"
-        for x in range(width):
-            top += "---+" if grid[y][x] & 1 else "   +"
-        print(f"{wall_colour}{top}\033[0m")
-
-        middle = "|" if grid[y][0] & 8 else " "
-        for x in range(width):
-            if (x, y) == entry:
-                marker = "S"
-            elif (x, y) == exit_:
-                marker = "E"
-            elif (x, y) in blocked:
-                marker = "#"
-            elif (x, y) in path:
-                marker = "*"
-            else:
-                marker = " "
-            middle += f" {marker} "
-            middle += "|" if grid[y][x] & 2 else " "
-        print(f"{wall_colour}{middle}\033[0m")
-
-    bottom = "+"
-    for x in range(width):
-        bottom += "---+" if grid[height - 1][x] & 4 else "   +"
-    print(f"{wall_colour}{bottom}\033[0m")
-
-
 def solution_cells(
     entry: tuple[int, int],
     solution: str,
@@ -120,17 +81,121 @@ def solution_cells(
     return cells
 
 
+def print_ascii_maze(
+    grid: list[list[int]],
+    entry: tuple[int, int],
+    exit_: tuple[int, int],
+    blocked: set[tuple[int, int]],
+    solution: str,
+    show_path: bool = True,
+    wall_colour: str = "",
+) -> None:
+    """Display the maze, colouring walls but not cell markers."""
+    height = len(grid)
+    width = len(grid[0])
+    path = solution_cells(entry, solution) if show_path else set()
+    reset = "\033[0m"
+
+    for y in range(height):
+        top = f"{wall_colour}+{reset}"
+        for x in range(width):
+            if grid[y][x] & 1:
+                top += f"{wall_colour}---+{reset}"
+            else:
+                top += f"   {wall_colour}+{reset}"
+        print(top)
+
+        if grid[y][0] & 8:
+            middle = f"{wall_colour}|{reset}"
+        else:
+            middle = " "
+
+        for x in range(width):
+            position = (x, y)
+
+            if position == entry:
+                marker = "S"
+            elif position == exit_:
+                marker = "E"
+            elif position in blocked:
+                marker = "#"
+            elif position in path:
+                marker = "*"
+            else:
+                marker = " "
+
+            middle += f" {marker} "
+
+            if grid[y][x] & 2:
+                middle += f"{wall_colour}|{reset}"
+            else:
+                middle += " "
+
+        print(middle)
+
+    bottom = f"{wall_colour}+{reset}"
+    for x in range(width):
+        if grid[height - 1][x] & 4:
+            bottom += f"{wall_colour}---+{reset}"
+        else:
+            bottom += f"   {wall_colour}+{reset}"
+    print(bottom)
+
+
+def clear_terminal() -> None:
+    """Clear the terminal before drawing an animation frame."""
+    os.system("cls" if os.name == "nt" else "clear")
+
+
+def animate_solution(
+    grid: list[list[int]],
+    entry: tuple[int, int],
+    exit_: tuple[int, int],
+    blocked: set[tuple[int, int]],
+    solution: str,
+    wall_colour: str = "",
+) -> None:
+    """Animate the solution path one step at a time."""
+    for step in range(len(solution) + 1):
+        clear_terminal()
+        print_ascii_maze(
+            grid,
+            entry,
+            exit_,
+            blocked,
+            solution[:step],
+            show_path=True,
+            wall_colour=wall_colour,
+        )
+        time.sleep(0.15)
+
+
+def valid_grid(
+    grid: list[list[int]],
+    width: int,
+    height: int,
+) -> bool:
+    """Check that the grid dimensions and wall values are valid."""
+    if len(grid) != height or any(len(row) != width for row in grid):
+        return False
+
+    return all(
+        isinstance(walls, int) and 0 <= walls <= 15
+        for row in grid
+        for walls in row
+    )
+
+
 def main() -> int:
     """Run the app and return an exit status."""
     if len(sys.argv) != 2:
         print("Usage: python3 a_maze_ing.py config.txt", file=sys.stderr)
         return 1
 
-    config_path = sys.argv[1]
     try:
-        config = read_config(config_path)
+        config = read_config(sys.argv[1])
     except (OSError, ValueError) as error:
-        print(f"Error: {error}", file=sys.stderr)
+        print(f"Error reading config: {error}", file=sys.stderr)
         return 1
 
     required_keys = {
@@ -161,10 +226,8 @@ def main() -> int:
         return 1
 
     if width <= 0 or height <= 0:
-        print(
-            "Error: WIDTH and HEIGHT must be greater than zero.",
-            file=sys.stderr,
-        )
+        print("Error: WIDTH and HEIGHT must be greater than zero.",
+              file=sys.stderr)
         return 1
 
     try:
@@ -184,13 +247,13 @@ def main() -> int:
         print("Error: ENTRY and EXIT must be different.", file=sys.stderr)
         return 1
 
-    if config["PERFECT"].lower() not in ("true", "false"):
+    perfect_text = config["PERFECT"].lower()
+    if perfect_text not in {"true", "false"}:
         print("Error: PERFECT must be True or False.", file=sys.stderr)
         return 1
+    perfect = perfect_text == "true"
 
-    perfect = config["PERFECT"].lower() == "true"
-
-    seed = None
+    seed: int | None = None
     if "SEED" in config:
         try:
             seed = int(config["SEED"])
@@ -208,32 +271,15 @@ def main() -> int:
             exit_=exit_,
         )
         generator.generate()
+        grid = generator.get_grid()
+        solution = generator.get_solution()
+        blocked = generator.get_42_cells()
     except (ValueError, RuntimeError) as error:
         print(f"Error generating maze: {error}", file=sys.stderr)
         return 1
 
-    try:
-        grid = generator.get_grid()
-        if len(grid) != height or any(len(row) != width for row in grid):
-            print(
-                "Error: generator returned a grid with the wrong dimensions.",
-                file=sys.stderr,
-            )
-            return 1
-        if any(
-            not isinstance(walls, int) or not 0 <= walls <= 15
-            for row in grid
-            for walls in row
-             ):
-            print(
-                "Error: generator returned an invalid wall value.",
-                file=sys.stderr,
-                )
-            return 1
-        solution = generator.get_solution()
-        blocked = generator.get_42_cells()
-    except (ValueError, RuntimeError) as error:
-        print(f"Error reading generated maze: {error}", file=sys.stderr)
+    if not valid_grid(grid, width, height):
+        print("Error: generator returned an invalid grid.", file=sys.stderr)
         return 1
 
     try:
@@ -242,10 +288,12 @@ def main() -> int:
         print(f"Error writing maze file: {error}", file=sys.stderr)
         return 1
 
-    show_path = True
     wall_colour = ""
+    animate_solution(grid, entry, exit_, blocked, solution, wall_colour)
 
+    show_path = True
     while True:
+        clear_terminal()
         print_ascii_maze(
             grid,
             entry,
@@ -258,8 +306,8 @@ def main() -> int:
 
         try:
             command = input(
-                "Press p to toggle path, r to regenerate, c to change "
-                "colour, q to quit: "
+                "Press p to toggle path, r to regenerate, "
+                "c to change colour, q to quit: "
             ).strip().lower()
         except EOFError:
             break
@@ -269,6 +317,7 @@ def main() -> int:
         elif command == "r":
             if seed is not None:
                 seed += 1
+
             try:
                 generator = MazeGenerator(
                     width=width,
@@ -279,48 +328,47 @@ def main() -> int:
                     exit_=exit_,
                 )
                 generator.generate()
-            except (ValueError, RuntimeError) as error:
-                print(f"Error regenerating maze: {error}", file=sys.stderr)
-                return 1
-            try:
                 grid = generator.get_grid()
-                if len(grid) != height or any(len(row) != width for row
-                                              in grid):
-                    print(
-                        "Error: generator returned a grid with the wrong "
-                        "dimensions.",
-                        file=sys.stderr,
-                        )
-                    return 1
-                if any(
-                    not isinstance(walls, int) or not 0 <= walls <= 15
-                    for row in grid
-                    for walls in row
-                ):
-                    print(
-                        "Error: generator returned an invalid wall value.",
-                        file=sys.stderr,
-                        )
-                    return 1
                 solution = generator.get_solution()
                 blocked = generator.get_42_cells()
             except (ValueError, RuntimeError) as error:
+                print(f"Error regenerating maze: {error}", file=sys.stderr)
+                return 1
+
+            if not valid_grid(grid, width, height):
                 print(
-                    f"Error reading regenerated maze: {error}",
+                    "Error: generator returned an invalid grid.",
                     file=sys.stderr,
                 )
                 return 1
+
             try:
-                write_maze(config["OUTPUT_FILE"], grid, entry, exit_, solution)
+                write_maze(
+                    config["OUTPUT_FILE"],
+                    grid,
+                    entry,
+                    exit_,
+                    solution,
+                )
             except OSError as error:
                 print(f"Error writing maze file: {error}", file=sys.stderr)
                 return 1
+
+            animate_solution(
+                grid,
+                entry,
+                exit_,
+                blocked,
+                solution,
+                wall_colour,
+            )
         elif command == "c":
             print("1 red, 2 blue, 3 green, 4 cyan, 5 default")
             try:
                 colour = input("Choose colour: ").strip()
             except EOFError:
                 break
+
             wall_colour = {
                 "1": "\033[31m",
                 "2": "\033[34m",
