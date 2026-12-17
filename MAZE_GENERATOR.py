@@ -268,7 +268,7 @@ class MazeGenerator:
         """
         Open the shared wall between two adjacent cells.
         """
-        
+
         if neighbor.row == current_cell.row - 1:
             if current_cell.north == Wall.CLOSED:
                 current_cell.north = Wall.OPEN
@@ -331,7 +331,7 @@ class MazeGenerator:
                     for neighbor in neighbors:
                         if self.open_walls(cell, neighbor):
                             break
-            
+
 #  ==================================================================================================================
 #  3. FINDING A PATH - BFS alg.
 #  ==================================================================================================================
@@ -403,7 +403,6 @@ class MazeGenerator:
                 self.maze[curr_cell.row][curr_cell.col + 1])
         return possible_neighbors
 
-            
 #  ==================================================================================================================
 #  3. INFORMATIONS + OUTPUT, DEBUGING
 #  ==================================================================================================================
