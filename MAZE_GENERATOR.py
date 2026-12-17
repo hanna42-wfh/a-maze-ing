@@ -185,6 +185,7 @@ class MazeGenerator:
 
         if not self.perfect:
             self.add_loops()
+            self.remove_dead_ends()
 
     def count_blocked_cells(self) -> int:
         """
@@ -263,22 +264,32 @@ class MazeGenerator:
         """
         return random.choice(neighbors)
 
-    def open_walls(self, current_cell: Cell, neighbor: Cell) -> None:
+    def open_walls(self, current_cell: Cell, neighbor: Cell) -> bool:
         """
         Open the shared wall between two adjacent cells.
         """
+        
         if neighbor.row == current_cell.row - 1:
-            current_cell.north = Wall.OPEN
-            neighbor.south = Wall.OPEN
+            if current_cell.north == Wall.CLOSED:
+                current_cell.north = Wall.OPEN
+                neighbor.south = Wall.OPEN
+                return True
         elif neighbor.row == current_cell.row + 1:
-            current_cell.south = Wall.OPEN
-            neighbor.north = Wall.OPEN
+            if current_cell.south == Wall.CLOSED:
+                current_cell.south = Wall.OPEN
+                neighbor.north = Wall.OPEN
+                return True
         elif neighbor.col == current_cell.col - 1:
-            current_cell.west = Wall.OPEN
-            neighbor.east = Wall.OPEN
+            if current_cell.west == Wall.CLOSED:
+                current_cell.west = Wall.OPEN
+                neighbor.east = Wall.OPEN
+                return True
         elif neighbor.col == current_cell.col + 1:
-            current_cell.east = Wall.OPEN
-            neighbor.west = Wall.OPEN
+            if current_cell.east == Wall.CLOSED:
+                current_cell.east = Wall.OPEN
+                neighbor.west = Wall.OPEN
+                return True
+        return False
 
     def add_loops(self) -> None:
         """
@@ -304,6 +315,23 @@ class MazeGenerator:
             for cell, neighbor in random.sample(candidates, to_open):
                 self.open_walls(cell, neighbor)
 
+    def remove_dead_ends(self) -> None:
+        """
+        One cell dont need to have 3 closed walls
+        """
+        for row in self.maze:
+            for cell in row:
+                if cell.is_blocked:
+                    continue
+
+                # looking for dead-ends
+                neighbors = self.get_possible_neighbors(cell)
+                if len(neighbors) == 1:
+                    neighbors = self.get_neighbors(cell)
+                    for neighbor in neighbors:
+                        if self.open_walls(cell, neighbor):
+                            break
+            
 #  ==================================================================================================================
 #  3. FINDING A PATH - BFS alg.
 #  ==================================================================================================================
@@ -375,6 +403,7 @@ class MazeGenerator:
                 self.maze[curr_cell.row][curr_cell.col + 1])
         return possible_neighbors
 
+            
 #  ==================================================================================================================
 #  3. INFORMATIONS + OUTPUT, DEBUGING
 #  ==================================================================================================================
