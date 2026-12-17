@@ -1,6 +1,7 @@
 from enum import Enum
 from collections import deque
 import random
+import sys
 
 
 class Wall(Enum):
@@ -89,6 +90,7 @@ class MazeGenerator:
             self.width < pattern_width + 2 or self.height < pattern_height + 2
         ):
             self.has_42 = False
+            print("ERROR: Maze dimensions too small to dislapy the 42 pattern.", file=sys.stderr)
             return
 
         start_row = (self.height - pattern_height) // 2
@@ -438,47 +440,6 @@ class MazeGenerator:
                 if cell.is_blocked:
                     cells_42.add((cell.col, cell.row))
         return cells_42
-
-    # AI DEBUG function
-    def print_maze_ascii(self) -> None:
-        """Render the maze in terminal as ASCII squares with open/closed
-        walls."""
-        entry_x, entry_y = self.entry
-        exit_x, exit_y = self.exit_position
-
-        for row in range(self.height):
-            top_line = ""
-            for col in range(self.width):
-                cell = self.maze[row][col]
-                top_line += "+" + ("---" if cell.north == Wall.CLOSED
-                                   else "   ")
-            print(top_line + "+")
-
-            mid_line = ""
-            for col in range(self.width):
-                cell = self.maze[row][col]
-                mid_line += "|" if cell.west == Wall.CLOSED else " "
-
-                if cell.is_blocked:
-                    mid_line += "###"
-                elif (col, row) == (entry_x, entry_y):
-                    mid_line += " S "
-                elif (col, row) == (exit_x, exit_y):
-                    mid_line += " E "
-                else:
-                    mid_line += "   "
-
-            last_cell = self.maze[row][self.width - 1]
-            mid_line += "|" if last_cell.east == Wall.CLOSED else " "
-            print(mid_line)
-
-        bottom_line = ""
-        for col in range(self.width):
-            cell = self.maze[self.height - 1][col]
-            bottom_line += "+" + ("---" if cell.south == Wall.CLOSED
-                                  else "   ")
-        print(bottom_line + "+")
-
 
 if __name__ == "__main__":
     generator = MazeGenerator(
