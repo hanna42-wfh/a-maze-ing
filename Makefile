@@ -3,7 +3,7 @@
 install:
 	python3 -m venv .venv
 	.venv/bin/python -m pip install --upgrade pip
-	.venv/bin/python -m pip install flake8 mypy pytest
+	.venv/bin/python -m pip install flake8 mypy pytest build
 
 run:
 	.venv/bin/python a_maze_ing.py config.txt
