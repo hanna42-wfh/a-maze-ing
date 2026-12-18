@@ -8,10 +8,12 @@ version = "1.0.0"
 description = "Reusable maze generator"
 readme = "README.md"
 requires-python = ">=3.10"
+license-files = ["LICENSE.md"]
 license = "MIT"
 
 [tool.setuptools]
-py-modules = ["MAZE_GENERATOR"]
+py-modules = ["generator"]
+packages = ["mazegen"]
 
 [tool.mypy]
 exclude = '(^|/)(\.venv|venv|site-packages|build|dist)/'
