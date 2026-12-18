@@ -179,12 +179,6 @@ class MazeGenerator:
         if (len(visited_cells) != total_cells):
             raise RuntimeError("Not all accesible cells were visited.")
 
-        # DEBUG
-        print(f"ALL cells: {self.height * self.width}")
-        print(f"Blocked cells: {blocked_cells}")
-        print(f"Visited cells: {len(visited_cells)}")
-        print(f"Expected cells: {total_cells}")
-
         if not self.perfect:
             self.add_loops()
             self.remove_dead_ends()
@@ -441,14 +435,3 @@ class MazeGenerator:
                     cells_42.add((cell.col, cell.row))
         return cells_42
 
-if __name__ == "__main__":
-    generator = MazeGenerator(
-        width=25,
-        height=25,
-        entry=(0, 0),
-        exit_=(24, 24),
-        perfect=False,
-        seed=7
-    )
-    generator.generate()
-    generator.print_maze_ascii()
