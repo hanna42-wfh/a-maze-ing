@@ -4,7 +4,7 @@ import os
 import sys
 import time
 
-from MAZE_GENERATOR import MazeGenerator
+from mazegen.generator import MazeGenerator
 
 
 def read_config(path: str) -> dict[str, str]:
