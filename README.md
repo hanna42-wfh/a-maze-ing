@@ -168,11 +168,9 @@ The maze engine is separated from the command-line application so another Python
 
 ### Roles
 
-- **Person A — Maze engine:** implemented the reusable generator, maze carving, wall handling, pathfinding, and 42-pattern data.
-- **Person B — Application:** implemented config parsing, CLI flow, hexadecimal output, ASCII display, user controls, and app-level tests.
+- **mradkovi — Maze engine:** implemented the reusable generator, maze carving, wall handling, pathfinding, and 42-pattern data.
+- **hpiotrow — Application:** implemented config parsing, CLI flow, hexadecimal output, ASCII display, user controls, and app-level tests.
 - **Together:** agreed on the interface, integrated the components, and tested the combined project.
-
-Replace “Person A” and “Person B” with the team members’ names or logins if required.
 
 ### Planning and evolution
 
