@@ -90,7 +90,8 @@ class MazeGenerator:
             self.width < pattern_width + 2 or self.height < pattern_height + 2
         ):
             self.has_42 = False
-            print("ERROR: Maze dimensions too small to dislapy the 42 pattern.", file=sys.stderr)
+            print("ERROR: Maze dimensions too small to"
+                  " dislapy the 42 pattern.", file=sys.stderr)
             return
 
         start_row = (self.height - pattern_height) // 2
@@ -434,4 +435,3 @@ class MazeGenerator:
                 if cell.is_blocked:
                     cells_42.add((cell.col, cell.row))
         return cells_42
-
